@@ -163,3 +163,53 @@ app.get('/api/links/:code', async (req, res) => {
 
     res.json(formatLink(row));
 });
+
+app.patch('/api/links/:code', async (req, res) => {
+    const { originalUrl } = req.body || {};
+
+    if (!validateUrl(originalUrl)) {
+        return res.status(400).json({
+            error: {
+                code: 'INVALID_REQUEST',
+                message: 'Некоректна оригінальна адреса'
+            }
+        });
+    }
+
+    const row = await db.oneOrNone(
+        `UPDATE links
+         SET original_url = $2
+         WHERE code = $1
+         RETURNING *`,
+        [req.params.code, originalUrl]
+    );
+
+    if (!row) {
+        return res.status(404).json({
+            error: {
+                code: 'NOT_FOUND',
+                message: 'Посилання не знайдено'
+            }
+        });
+    }
+
+    res.json(formatLink(row));
+});
+
+app.delete('/api/links/:code', async (req, res) => {
+    const result = await db.result(
+        'DELETE FROM links WHERE code = $1',
+        [req.params.code]
+    );
+
+    if (result.rowCount === 0) {
+        return res.status(404).json({
+            error: {
+                code: 'NOT_FOUND',
+                message: 'Посилання не знайдено'
+            }
+        });
+    }
+
+    res.status(204).end();
+});
