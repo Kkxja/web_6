@@ -55,3 +55,13 @@ function validateUrl(value) {
         return false;
     }
 }
+
+function formatLink(row) {
+    return {
+        code: row.code,
+        shortUrl: `${BASE_URL}/${row.code}`,
+        originalUrl: row.original_url,
+        createdAt: row.created_at,
+        clicks: row.clicks
+    };
+}
