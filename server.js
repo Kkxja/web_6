@@ -234,3 +234,18 @@ app.get('/:code', async (req, res) => {
 
     res.redirect(302, row.original_url);
 });
+
+app.use((err, req, res, next) => {
+    console.error(err);
+
+    res.status(500).json({
+        error: {
+            code: 'INTERNAL_ERROR',
+            message: 'Внутрішня помилка сервера'
+        }
+    });
+});
+
+app.listen(PORT, () => {
+    console.log(`Сервер запущено на порту ${PORT}`);
+});
