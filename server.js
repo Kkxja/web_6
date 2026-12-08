@@ -26,7 +26,7 @@ const db = pgp({
 app.use(express.json());
 
 const openapi = YAML.parse(
-    fs.readFileSync(new URL('../openapi.yaml', import.meta.url), 'utf8')
+    fs.readFileSync(new URL('./openapi.yaml', import.meta.url), 'utf8')
 );
 
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapi));
@@ -233,6 +233,14 @@ app.get('/:code', async (req, res) => {
     }
 
     res.redirect(302, row.original_url);
+});
+
+app.get('/api/links', async (req, res) => {
+    const rows = await db.any(
+        'SELECT * FROM links ORDER BY created_at DESC'
+    );
+
+    res.json(rows.map(formatLink));
 });
 
 app.use((err, req, res, next) => {
