@@ -65,3 +65,21 @@ function formatLink(row) {
         clicks: row.clicks
     };
 }
+
+app.get('/api/health', async (req, res) => {
+    try {
+        await db.one('SELECT 1');
+
+        res.status(200).json({
+            status: 'ok',
+            database: 'up'
+        });
+    } catch {
+        res.status(503).json({
+            error: {
+                code: 'DATABASE_UNAVAILABLE',
+                message: 'База даних недоступна'
+            }
+        });
+    }
+});
