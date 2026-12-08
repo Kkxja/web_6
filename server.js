@@ -213,3 +213,24 @@ app.delete('/api/links/:code', async (req, res) => {
 
     res.status(204).end();
 });
+
+app.get('/:code', async (req, res) => {
+    const row = await db.oneOrNone(
+        `UPDATE links
+         SET clicks = clicks + 1
+         WHERE code = $1
+         RETURNING original_url`,
+        [req.params.code]
+    );
+
+    if (!row) {
+        return res.status(404).json({
+            error: {
+                code: 'NOT_FOUND',
+                message: 'Посилання не знайдено'
+            }
+        });
+    }
+
+    res.redirect(302, row.original_url);
+});
