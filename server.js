@@ -83,3 +83,65 @@ app.get('/api/health', async (req, res) => {
         });
     }
 });
+
+app.post('/api/links', async (req, res) => {
+    const { originalUrl, alias } = req.body || {};
+
+    if (!validateUrl(originalUrl)) {
+        return res.status(400).json({
+            error: {
+                code: 'INVALID_REQUEST',
+                message: 'Некоректна оригінальна адреса'
+            }
+        });
+    }
+
+    let code = alias || generateCode();
+
+    if (
+        typeof code !== 'string' ||
+        !/^[A-Za-z0-9_-]{3,32}$/.test(code)
+    ) {
+        return res.status(400).json({
+            error: {
+                code: 'INVALID_REQUEST',
+                message: 'Некоректний короткий код'
+            }
+        });
+    }
+
+    if (['api', 'docs'].includes(code.toLowerCase())) {
+        return res.status(409).json({
+            error: {
+                code: 'ALIAS_TAKEN',
+                message: 'Цей alias зарезервований'
+            }
+        });
+    }
+
+    try {
+        const row = await db.one(
+            `INSERT INTO links (code, original_url)
+             VALUES ($1, $2)
+             RETURNING *`,
+            [code, originalUrl]
+        );
+
+        res
+            .status(201)
+            .location(`${BASE_URL}/api/links/${code}`)
+            .json(formatLink(row));
+
+    } catch (error) {
+        if (error.code === '23505') {
+            return res.status(409).json({
+                error: {
+                    code: 'ALIAS_TAKEN',
+                    message: 'Такий короткий код уже використовується'
+                }
+            });
+        }
+
+        throw error;
+    }
+});
