@@ -1,0 +1,33 @@
+import express from 'express';
+import pgPromise from 'pg-promise';
+import 'dotenv/config';
+
+import fs from 'node:fs';
+import YAML from 'yaml';
+import swaggerUi from 'swagger-ui-express';
+
+import { randomInt } from 'node:crypto';
+
+const app = express();
+const pgp = pgPromise();
+
+const PORT = Number(process.env.PORT || 4000);
+const BASE_URL = (process.env.BASE_URL || `http://localhost:${PORT}`)
+    .replace(/\/+$/, '');
+
+const db = pgp({
+    host: process.env.DB_HOST || 'localhost',
+    port: Number(process.env.DB_PORT || 5432),
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    database: process.env.DB_NAME
+});
+
+app.use(express.json());
+
+const openapi = YAML.parse(
+    fs.readFileSync(new URL('../openapi.yaml', import.meta.url), 'utf8')
+);
+
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapi));
+
