@@ -31,3 +31,27 @@ const openapi = YAML.parse(
 
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapi));
 
+function generateCode() {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    let code = '';
+
+    for (let i = 0; i < 7; i++) {
+        code += chars[randomInt(chars.length)];
+    }
+
+    return code;
+}
+
+function validateUrl(value) {
+    if (typeof value !== 'string') {
+        return false;
+    }
+
+    try {
+        const url = new URL(value);
+
+        return url.protocol === 'http:' || url.protocol === 'https:';
+    } catch {
+        return false;
+    }
+}
