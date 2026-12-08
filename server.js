@@ -145,3 +145,21 @@ app.post('/api/links', async (req, res) => {
         throw error;
     }
 });
+
+app.get('/api/links/:code', async (req, res) => {
+    const row = await db.oneOrNone(
+        'SELECT * FROM links WHERE code = $1',
+        [req.params.code]
+    );
+
+    if (!row) {
+        return res.status(404).json({
+            error: {
+                code: 'NOT_FOUND',
+                message: 'Посилання не знайдено'
+            }
+        });
+    }
+
+    res.json(formatLink(row));
+});
