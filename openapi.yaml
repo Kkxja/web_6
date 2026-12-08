@@ -1,0 +1,265 @@
+openapi: 3.0.3
+
+info:
+  title: URL Shortener API
+  description: API сервісу скорочення посилань
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:4000
+    description: Локальний сервер
+
+security: []
+
+paths:
+  /api/health:
+    get:
+      operationId: checkHealth
+      summary: Перевірити роботу сервера та бази даних
+      responses:
+        '200':
+          description: Сервер і база даних працюють
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/links:
+    get:
+      operationId: getAllLinks
+      summary: Отримати всі скорочені посилання
+      responses:
+        '200':
+          description: Список посилань
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Link'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+    post:
+      operationId: createLink
+      summary: Створити коротке посилання
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLink'
+      responses:
+        '201':
+          description: Посилання успішно створено
+          headers:
+            Location:
+              description: Адреса створеного ресурсу
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/links/{code}:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        description: Короткий код посилання
+        schema:
+          type: string
+
+    get:
+      operationId: getLink
+      summary: Отримати інформацію про одне посилання
+      responses:
+        '200':
+          description: Інформацію про посилання отримано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+    patch:
+      operationId: updateLink
+      summary: Змінити оригінальну адресу посилання
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateLink'
+      responses:
+        '200':
+          description: Посилання успішно оновлено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+    delete:
+      operationId: deleteLink
+      summary: Видалити коротке посилання
+      responses:
+        '204':
+          description: Посилання успішно видалено
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /{code}:
+    get:
+      operationId: redirectLink
+      summary: Перейти за коротким посиланням
+      parameters:
+        - name: code
+          in: path
+          required: true
+          description: Короткий код посилання
+          schema:
+            type: string
+      responses:
+        '302':
+          description: Перенаправлення на оригінальну адресу
+          headers:
+            Location:
+              description: Оригінальна адреса посилання
+              schema:
+                type: string
+                format: uri
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  schemas:
+    Link:
+      type: object
+      required:
+        - code
+        - original_url
+        - short_url
+        - clicks
+      properties:
+        code:
+          type: string
+          description: Короткий код посилання
+          example: abc123
+        original_url:
+          type: string
+          format: uri
+          description: Оригінальна адреса
+          example: https://example.com
+        short_url:
+          type: string
+          format: uri
+          description: Скорочена адреса
+          example: http://localhost:8080/abc123
+        clicks:
+          type: integer
+          description: Кількість переходів
+          example: 0
+        created_at:
+          type: string
+          format: date-time
+          description: Дата та час створення
+
+    CreateLink:
+      type: object
+      required:
+        - url
+      properties:
+        url:
+          type: string
+          format: uri
+          description: Оригінальна адреса
+          example: https://example.com
+        alias:
+          type: string
+          description: Бажаний короткий код
+          example: mylink
+
+    UpdateLink:
+      type: object
+      required:
+        - url
+      properties:
+        url:
+          type: string
+          format: uri
+          description: Нова оригінальна адреса
+          example: https://example.org
+
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          properties:
+            message:
+              type: string
+              description: Опис помилки
+
+  responses:
+    BadRequest:
+      description: Некоректні дані запиту
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    NotFound:
+      description: Посилання не знайдено
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    Conflict:
+      description: Короткий код уже використовується або зарезервований
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    ServerError:
+      description: Внутрішня помилка сервера
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    ServiceUnavailable:
+      description: База даних недоступна
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
